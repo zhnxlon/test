@@ -31,15 +31,24 @@ main{flex:1;padding:12px 16px calc(96px + env(safe-area-inset-bottom))}
 .calendar{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
 .week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;color:var(--muted);padding:10px 0 6px;border-bottom:1px solid var(--line)}
 .grid{display:grid;grid-template-columns:repeat(7,1fr)}
-.cell{min-height:56px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 3px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;position:relative}
+.cell{min-height:68px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 3px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;position:relative}
 .cell:nth-child(7n){border-right:0}
 .cell.out{background:#fafbfc;cursor:default}
 .cell.today .num{background:var(--accent);color:#fff;border-radius:50%}
 .num{width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:12px;border-radius:50%}
 .marks{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;align-items:center;max-width:100%;min-height:14px}
+.marks2{min-height:14px;margin-top:2px;width:100%;justify-content:flex-start}
 .mark{display:inline-flex;align-items:center;justify-content:center;height:14px;min-width:14px;padding:0 4px;border-radius:7px;font-size:10px;font-style:normal;font-weight:500;line-height:1;color:#fff;background:var(--c)}
 .mark.c{padding:0;background:transparent}
-.mark.c i{display:block;width:7px;height:7px;border-radius:50%;background:var(--c)}
+.mark.c i{display:block;width:14px;height:14px;border-radius:50%;background:var(--c)}
+.rbar{display:block;height:14px;width:calc(100% + 16px);margin-left:-8px;background:var(--c)}
+.rbar.s{border-radius:7px}
+.rbar.b{border-radius:7px 0 0 7px;margin-left:0;width:calc(100% + 8px)}
+.rbar.e{border-radius:0 7px 7px 0}
+.rbar.m{border-radius:0}
+.rbar.pred{background:transparent;border:1px dashed var(--c)}
+.cell.c0 .rbar{margin-left:0;width:calc(100% + 4px)}
+.cell.c6 .rbar{margin-left:-8px;width:calc(100% + 8px)}
 .hint{color:var(--muted);font-size:12px;text-align:center;padding:18px 8px}
 .section-t{font-size:13px;font-weight:600;color:var(--muted);margin:16px 2px 8px;display:flex;justify-content:space-between;align-items:center}
 .taggroup{margin-bottom:8px}
@@ -155,11 +164,13 @@ function seedDemo(){
     {name:'读书',type:'value',unit:'页',color:COLORS[3],tags:['学习']},
     {name:'喝水 2L',type:'check',unit:'',color:COLORS[4],tags:['健康']},
     {name:'早睡',type:'check',unit:'',color:COLORS[6],tags:['健康']},
-    {name:'周复盘',type:'check',unit:'',color:COLORS[5],tags:['学习']}];
+    {name:'周复盘',type:'check',unit:'',color:COLORS[5],tags:['学习']},
+    {name:'周期记录',type:'range',unit:'',color:COLORS[7],tags:['健康']}];
   var projects=defs.map(function(d){return {id:uid(),name:d.name,color:d.color,type:d.type,unit:d.unit,tags:d.tags,archived:false,createdAt:now(),updatedAt:now(),deleted:false,ext:{demo:true}}});
   var checks=[];var today=todayKey();
   for(var i=89;i>=0;i--){var day=addDays(today,-i);var w=parseKey(day).getDay();
     projects.forEach(function(p,idx){
+      if(p.type==='range')return;
       var prob=[0.42,0.55,0.7,0.45,0.12][idx];
       if(idx===4&&w!==0)return;
       if(Math.random()<prob){
@@ -168,6 +179,8 @@ function seedDemo(){
         if(p.type==='value'&&Math.random()<0.25){checks.push({id:uid(),projectId:p.id,date:day,value:v,note:'补记',createdAt:now(),updatedAt:now(),deleted:false,ext:{}})}
       }
     });}
+  var rp=projects[5];
+  for(var s=84;s>=0;s-=28){for(var d=0;d<5;d++){var day=addDays(today,-s-d);checks.push({id:uid(),projectId:rp.id,date:day,value:1,note:'',createdAt:now(),updatedAt:now(),deleted:false,ext:{}})}}
   return Promise.all(projects.map(function(p){return put('projects',p)}).concat(checks.map(function(c){return put('checkins',c)}))).then(function(){return put('meta',{key:'demoSeeded',value:true})});
 }
 
@@ -194,10 +207,42 @@ function statsOf(pid){
     max:vals.length?Math.max.apply(null,vals):0};
 }
 
+function rangeStats(pid){
+  var list=checksOf(pid).slice().sort(function(a,b){return a.date.localeCompare(b.date)});
+  var groups=[],prev=null;
+  list.forEach(function(c){
+    if(prev&&diffDays(prev,c.date)===1)groups[groups.length-1].dates.push(c.date);
+    else groups.push({dates:[c.date]});
+    prev=c.date;
+  });
+  var intervals=[],lengths=groups.map(function(g){return g.dates.length});
+  for(var i=1;i<groups.length;i++)intervals.push(diffDays(groups[i-1].dates[0],groups[i].dates[0]));
+  var avg=function(a){return a.length?+(a.reduce(function(x,y){return x+y},0)/a.length).toFixed(1):null};
+  var avgInterval=avg(intervals),lastStart=groups.length?groups[groups.length-1].dates[0]:null;
+  var nextStart=(lastStart&&avgInterval)?addDays(lastStart,Math.round(avgInterval)):null;
+  return {groups:groups,count:groups.length,intervals:intervals,
+    avgInterval:avgInterval,lastInterval:intervals.length?intervals[intervals.length-1]:null,
+    avgLength:avg(lengths),lastLength:lengths.length?lengths[lengths.length-1]:null,
+    lastStart:lastStart,nextStart:nextStart,
+    daysToNext:nextStart?diffDays(todayKey(),nextStart):null};
+}
+
+function predictDays(pid){
+  var st=rangeStats(pid);
+  if(st.avgInterval==null||!st.nextStart||st.avgLength==null)return [];
+  var len=Math.max(1,Math.round(st.avgLength)),days=[];
+  for(var i=0;i<len;i++)days.push(addDays(st.nextStart,i));
+  return days;
+}
+
 function monthKey(){return S.month||todayKey().slice(0,7)}
 function shiftMonth(n){var a=monthKey().split('-'),d=new Date(+a[0],+a[1]-1+n,1);S.month=dateKey(d).slice(0,7);render()}
 function visibleProjects(){var act=activeProjects();return S.selected.length?act.filter(function(p){return S.selected.indexOf(p.id)>=0}):act}
-function resetSelection(){S.selected=activeProjects().slice(0,5).map(function(p){return p.id})}
+function resetSelection(){
+  var act=activeProjects(),rng=act.filter(function(p){return p.type==='range'}).slice(0,2);
+  var rest=act.filter(function(p){return p.type!=='range'}).slice(0,5-rng.length);
+  S.selected=rng.concat(rest).map(function(p){return p.id});
+}
 function updateFilterScroll(root){
   var f=root.querySelector('.filters');if(!f)return;
   var over=f.scrollWidth>f.clientWidth+2;
@@ -218,16 +263,36 @@ function render(){
 function renderCalendar(m,sub){
   var mk=monthKey(),a=mk.split('-'),y=+a[0],mo=+a[1];
   var days=new Date(y,mo,0).getDate(),offset=(new Date(y,mo-1,1).getDay()+6)%7;
-  var vis=visibleProjects(),byDay={};
-  liveChecks().forEach(function(c){(byDay[c.date]=byDay[c.date]||[]).push(c)});
+  var vis=visibleProjects(),byDay={},onSet={};
+  liveChecks().forEach(function(c){(byDay[c.date]=byDay[c.date]||[]).push(c);onSet[c.projectId+'|'+c.date]=true});
+  var hasOn=function(pid,d){return !!onSet[pid+'|'+d]};
+  var predByKey={},predSet={};
+  vis.filter(function(p){return p.type==='range'}).forEach(function(p){
+    predictDays(p.id).forEach(function(d){
+      (predByKey[d]=predByKey[d]||[]).push(p);
+      predSet[p.id+'|'+d]=true;
+    });
+  });
+  var hasPred=function(pid,d){return !!predSet[pid+'|'+d]};
   var cells='',weeks=Math.ceil((offset+days)/7);
   for(var i=0;i<weeks*7;i++){
-    var d=i-offset+1,inside=d>=1&&d<=days,key=y+'-'+pad(mo)+'-'+pad(d),marks='';
+    var d=i-offset+1,inside=d>=1&&d<=days,key=y+'-'+pad(mo)+'-'+pad(d),marks='',bars='';
     if(inside){
       var cs=(byDay[key]||[]).filter(function(c){return vis.some(function(p){return p.id===c.projectId})});
-      marks=cs.slice(0,5).map(function(c){var p=projectById(c.projectId);if(!p)return '';var isV=p.type==='value';return '<span class="mark '+(isV?'v':'c')+'" style="--c:'+p.color+'" title="'+esc(p.name)+(isV?' '+c.value+(p.unit||''):'')+'">'+(isV?esc(c.value):'<i></i>')+'</span>'}).join('');
+      cs.filter(function(c){var p=projectById(c.projectId);return p&&p.type!=='range'}).slice(0,5).forEach(function(c){
+        var p=projectById(c.projectId),isV=p.type==='value';
+        marks+='<span class="mark '+(isV?'v':'c')+'" style="--c:'+p.color+'" title="'+esc(p.name)+(isV?' '+c.value+(p.unit||''):'')+'">'+(isV?esc(c.value):'<i></i>')+'</span>';
+      });
+      cs.filter(function(c){var p=projectById(c.projectId);return p&&p.type==='range'}).slice(0,3).forEach(function(c){
+        var p=projectById(c.projectId),l=hasOn(p.id,addDays(key,-1)),r=hasOn(p.id,addDays(key,1));
+        bars+='<span class="rbar '+(l?(r?'m':'e'):(r?'b':'s'))+'" style="--c:'+p.color+'" title="'+esc(p.name)+'"></span>';
+      });
+      (predByKey[key]||[]).filter(function(p){return !hasOn(p.id,key)}).slice(0,3).forEach(function(p){
+        var l=hasPred(p.id,addDays(key,-1))||hasOn(p.id,addDays(key,-1)),r=hasPred(p.id,addDays(key,1))||hasOn(p.id,addDays(key,1));
+        bars+='<span class="rbar pred '+(l?(r?'m':'e'):(r?'b':'s'))+'" style="--c:'+p.color+'" title="预测 · '+esc(p.name)+'"></span>';
+      });
     }
-    cells+='<div class="cell'+(inside?'':' out')+(key===todayKey()?' today':'')+'"'+(inside?' data-day="'+key+'"':'')+'><span class="num">'+(inside?d:'')+'</span><div class="marks">'+marks+'</div></div>';
+    cells+='<div class="cell'+(i%7===0?' c0':'')+(i%7===6?' c6':'')+(inside?'':' out')+(key===todayKey()?' today':'')+'"'+(inside?' data-day="'+key+'"':'')+'><span class="num">'+(inside?d:'')+'</span><div class="marks">'+marks+'</div><div class="marks marks2">'+bars+'</div></div>';
   }
   var chips=activeProjects().map(function(p){var on=S.selected.indexOf(p.id)>=0;return '<span class="chip'+(on?' on':'')+'" style="--c:'+p.color+'" data-pick="'+p.id+'"><i class="dot" style="--c:'+p.color+'"></i>'+esc(p.name)+'</span>'}).join('');
   sub.innerHTML='<div class="monthrow"><button class="arrow" data-m="-1">‹</button><div class="m">'+y+' 年 '+mo+' 月</div><button class="arrow" data-m="1">›</button></div><div class="filterwrap"><button class="fscroll" data-fs="-1" aria-label="向左滑动项目">‹</button><div class="filters">'+chips+'</div><button class="fscroll" data-fs="1" aria-label="向右滑动项目">›</button></div>';
@@ -252,7 +317,8 @@ function renderProjects(m,sub){
     html+='<div class="taggroup"><div class="tagname">'+esc(t)+' · '+groups[t].length+'</div>';
     groups[t].forEach(function(p){
       var s=statsOf(p.id),unit=p.unit||'';
-      html+='<div class="prow" style="--c:'+p.color+'" data-detail="'+p.id+'"><div class="pcolor"></div><div class="pinfo"><div class="pname">'+esc(p.name)+'</div><div class="pmeta">'+(p.type==='value'?'数值 · '+esc(unit):'打勾')+' · 共 '+s.total+' 次 · 连续 '+s.cur+' 天</div></div><div class="mini">7天 '+s.count7+'</div></div>';
+      var meta=p.type==='value'?('数值 · '+esc(unit)+' · 共 '+s.total+' 次 · 连续 '+s.cur+' 天'):(p.type==='range'?('连续区间 · 共 '+s.total+' 天 · '+rangeStats(p.id).count+' 个区间'):('打勾 · 共 '+s.total+' 次 · 连续 '+s.cur+' 天'));
+      html+='<div class="prow" style="--c:'+p.color+'" data-detail="'+p.id+'"><div class="pcolor"></div><div class="pinfo"><div class="pname">'+esc(p.name)+'</div><div class="pmeta">'+meta+'</div></div><div class="mini">7天 '+s.count7+'</div></div>';
     });
     html+='</div>';
   });
@@ -301,6 +367,16 @@ function renderDetail(m,t,sub){
   html+='<div class="card"><div class="section-t" style="margin-top:0">近 14 天趋势'+(p.type==='value'?'（'+esc(unit)+'）':'（次）')+'</div>'+sparkline(p.id)+'</div>';
   var rec=s.list.slice().reverse().slice(0,12);
   html+='<div class="card"><div class="section-t" style="margin-top:0">最近记录</div>'+(rec.length?rec.map(function(c){return '<div class="rec"><span>'+c.date+'</span><span class="v">'+(p.type==='value'?c.value+(unit?' '+esc(unit):''):'已完成')+'</span></div>'}).join(''):'<div class="hint">暂无记录</div>')+'</div>';
+  if(p.type==='range'){
+    var rs=rangeStats(p.id);
+    html+='<div class="card"><div class="section-t" style="margin-top:0">周期分析</div>'+
+      '<div class="bigstat"><span>累计区间</span><b>'+rs.count+' 次</b></div>'+
+      '<div class="bigstat"><span>平均周期 / 最近</span><b>'+(rs.avgInterval==null?'—':rs.avgInterval+' 天')+' / '+(rs.lastInterval==null?'—':rs.lastInterval+' 天')+'</b></div>'+
+      '<div class="bigstat"><span>平均区间长度 / 最近</span><b>'+(rs.avgLength==null?'—':rs.avgLength+' 天')+' / '+(rs.lastLength==null?'—':rs.lastLength+' 天')+'</b></div>'+
+      '<div class="bigstat"><span>最近开始</span><b>'+(rs.lastStart||'—')+'</b></div>'+
+      '<div class="bigstat"><span>预计下次开始</span><b>'+(rs.nextStart||'—')+(rs.daysToNext==null?'':'（'+(rs.daysToNext>=0?'还有 '+rs.daysToNext+' 天':'已过 '+(-rs.daysToNext)+' 天')+'）')+'</b></div></div>';
+    html+='<div class="card"><div class="section-t" style="margin-top:0">最近区间</div>'+(rs.groups.length?rs.groups.slice(-6).reverse().map(function(g){return '<div class="rec"><span>'+g.dates[0]+' → '+g.dates[g.dates.length-1]+'</span><span class="v">'+g.dates.length+' 天</span></div>'}).join(''):'<div class="hint">暂无区间</div>')+'</div>';
+  }
   m.innerHTML=html;
   sub.querySelector('[data-back]').onclick=function(){S.detailId=null;render()};
   sub.querySelector('[data-edit]').onclick=function(){openProject(p.id)};
@@ -318,14 +394,14 @@ function renderSettings(m,sub){
     '<div class="row"><div><div class="rt">导出 CSV</div><div class="rd">一行一次打卡，可用 Excel 打开</div></div><button class="smallbtn" data-exp="csv">导出</button></div>'+
     '<div class="row"><div><div class="rt">导入 JSON</div><div class="rd">按 id 去重，冲突取较新记录</div></div><button class="smallbtn" data-import="1">选择</button></div></div>'+
     '<div class="card"><div class="section-t" style="margin-top:0">演示与清理</div>'+
-    '<div class="row"><div><div class="rt">载入演示数据</div><div class="rd">生成 5 个项目与近 90 天记录</div></div><button class="smallbtn" data-demo="1">载入</button></div>'+
+    '<div class="row"><div><div class="rt">载入演示数据</div><div class="rd">生成 6 个项目（含连续区间示例）与近 90 天记录</div></div><button class="smallbtn" data-demo="1">载入</button></div>'+
     '<div class="row"><div><div class="rt">清空所有数据</div><div class="rd">不可撤销，建议先导出备份</div></div><button class="smallbtn" data-clear="1">清空</button></div></div>'+
     '<div class="card"><div class="section-t" style="margin-top:0">云同步</div><div class="rd" style="line-height:1.7">当前为本地版。同步接口已预留（pull / push / status），后续可接 Supabase 或坚果云 WebDAV（浏览器直连需同源代理）。切换后端不需要改动业务代码。</div></div>'+
     '<input type="file" id="fileInput" accept=".json,application/json" style="display:none">';
   m.querySelectorAll('[data-exp]').forEach(function(b){b.onclick=function(){b.dataset.exp==='json'?exportJSON():exportCSV()}});
   m.querySelector('[data-import]').onclick=function(){m.querySelector('#fileInput').click()};
   m.querySelector('#fileInput').onchange=function(e){var f=e.target.files[0];e.target.value='';if(f)readImport(f)};
-  m.querySelector('[data-demo]').onclick=function(){confirmBox('载入演示数据','将生成 5 个示例项目与近 90 天打卡记录，现有数据不会被删除。',function(){seedDemo().then(reload).then(function(){resetSelection();render();toast('演示数据已载入')})})};
+  m.querySelector('[data-demo]').onclick=function(){confirmBox('载入演示数据','将生成 6 个示例项目（含连续区间示例）与近 90 天打卡记录，现有数据不会被删除。',function(){seedDemo().then(reload).then(function(){resetSelection();render();toast('演示数据已载入')})})};
   m.querySelector('[data-clear]').onclick=function(){confirmBox('清空所有数据','此操作不可撤销，请确认已导出备份。',function(){Promise.all([clearStore('projects'),clearStore('checkins')]).then(reload).then(function(){resetSelection();S.detailId=null;render();toast('已清空')})})};
 }
 
@@ -342,7 +418,10 @@ function openDay(key){
   var recs=byDay.map(function(c){var p=projectById(c.projectId);return '<div class="rec"><span style="color:'+(p?p.color:'#888')+'">● '+esc(p?p.name:'未知项目')+'</span><span class="v">'+(p&&p.type==='value'?c.value+(p.unit||''):'已完成')+' <button class="rm" data-del="'+c.id+'">×</button></span></div>'}).join('');
   var quick=vis.map(function(p){
     var done=byDay.some(function(c){return c.projectId===p.id});
-    if(p.type==='check')return '<div class="quick"><i class="dot" style="--c:'+p.color+'"></i><span class="qn">'+esc(p.name)+'</span><button class="btn '+(done?'ghost':'')+'" data-toggle="'+p.id+'">'+(done?'取消':'完成')+'</button></div>';
+    if(p.type==='check'||p.type==='range'){
+      var cur=S.checkins.filter(function(c){return c.projectId===p.id&&c.date===key}).sort(function(a,b){return (b.updatedAt||0)-(a.updatedAt||0)})[0];
+      return '<div class="quick"><i class="dot" style="--c:'+p.color+'"></i><span class="qn">'+esc(p.name)+'</span><input type="text" placeholder="备注" data-note-check="'+p.id+'" value="'+esc(cur&&cur.note||'')+'" style="width:88px"><button class="btn '+(done?'ghost':'')+'" data-toggle="'+p.id+'">'+(done?'取消':'完成')+'</button></div>';
+    }
     return '<div class="quick"><i class="dot" style="--c:'+p.color+'"></i><span class="qn">'+esc(p.name)+'</span><input type="number" step="any" placeholder="'+(p.unit||'数值')+'" data-val="'+p.id+'"><input type="text" placeholder="备注" data-note="'+p.id+'" style="width:88px"><button class="btn" data-add="'+p.id+'">添加</button></div>';
   }).join('');
   openModal('<div class="sh"><span>'+key+'</span><button class="smallbtn" data-close>关闭</button></div><div class="sb">'+
@@ -350,31 +429,40 @@ function openDay(key){
     '<div class="section-t">快速打卡'+(S.selected.length?'（筛选项目）':'')+'</div><div class="card">'+(quick||'<div class="hint">没有可打卡的项目</div>')+'</div></div>');
   document.querySelectorAll('#modalRoot [data-close]').forEach(function(b){b.onclick=closeModal});
   document.querySelectorAll('#modalRoot [data-del]').forEach(function(b){b.onclick=function(){var c=S.checkins.find(function(x){return x.id===b.dataset.del});if(c){c.deleted=true;c.updatedAt=now();put('checkins',c).then(reload).then(function(){closeModal();openDay(key);render()})}}});
-  document.querySelectorAll('#modalRoot [data-toggle]').forEach(function(b){b.onclick=function(){toggleCheck(b.dataset.toggle,key)}});
+  document.querySelectorAll('#modalRoot [data-toggle]').forEach(function(b){b.onclick=function(){
+    var inp=document.querySelector('#modalRoot [data-note-check="'+b.dataset.toggle+'"]');
+    toggleCheck(b.dataset.toggle,key,inp?inp.value:'');
+  }});
+  document.querySelectorAll('#modalRoot [data-note-check]').forEach(function(inp){inp.onblur=function(){
+    var c=S.checkins.find(function(x){return x.projectId===inp.dataset.noteCheck&&x.date===key&&!x.deleted});
+    if(c&&c.note!==inp.value){c.note=inp.value;c.updatedAt=now();put('checkins',c)}
+  }});
   document.querySelectorAll('#modalRoot [data-add]').forEach(function(b){b.onclick=function(){
     var id=b.dataset.add,inp=document.querySelector('#modalRoot [data-val="'+id+'"]'),note=document.querySelector('#modalRoot [data-note="'+id+'"]');
     var v=parseFloat(inp.value);if(!isFinite(v)){toast('请输入数值');return}
     put('checkins',{id:uid(),projectId:id,date:key,value:v,note:note.value||'',createdAt:now(),updatedAt:now(),deleted:false,ext:{}}).then(reload).then(function(){closeModal();openDay(key);render()});
   }});
 }
-function toggleCheck(pid,date){
+function toggleCheck(pid,date,note){
+  note=note||'';
   var ex=S.checkins.find(function(c){return c.projectId===pid&&c.date===date&&!c.deleted});
   var p;
   if(ex){ex.deleted=true;ex.updatedAt=now();p=put('checkins',ex)}
   else{var old=S.checkins.find(function(c){return c.projectId===pid&&c.date===date&&c.deleted});
-    if(old){old.deleted=false;old.value=1;old.updatedAt=now();p=put('checkins',old)}
-    else p=put('checkins',{id:uid(),projectId:pid,date:date,value:1,note:'',createdAt:now(),updatedAt:now(),deleted:false,ext:{}})}
+    if(old){old.deleted=false;old.value=1;old.note=note;old.updatedAt=now();p=put('checkins',old)}
+    else p=put('checkins',{id:uid(),projectId:pid,date:date,value:1,note:note,createdAt:now(),updatedAt:now(),deleted:false,ext:{}})}
   p.then(reload).then(function(){closeModal();openDay(date);render()});
 }
 
 function openProject(id){
   var p=id?projectById(id):null;
   var isValue=p?p.type==='value':false;
+  var initType=p?p.type:'check';
   var tags=p&&p.tags?p.tags.join('、'):'';
   var sw=COLORS.map(function(c){return '<i class="sw '+((p?p.color:COLORS[0])===c?'on':'')+'" style="--c:'+c+'" data-color="'+c+'"></i>'}).join('');
   openModal('<div class="sh"><span>'+(p?'编辑项目':'新建项目')+'</span><button class="smallbtn" data-close>取消</button></div><div class="sb">'+
     '<label class="f">项目名称</label><input id="pName" value="'+esc(p?p.name:'')+'" placeholder="例如：晨跑">'+
-    '<label class="f">类型</label><div class="seg"><button data-type="check" class="'+(isValue?'':'on')+'">完成打勾</button><button data-type="value" class="'+(isValue?'on':'')+'">数值记录</button></div>'+
+    '<label class="f">类型</label><div class="seg"><button data-type="check" class="'+(initType==='check'?'on':'')+'">完成打勾</button><button data-type="range" class="'+(initType==='range'?'on':'')+'">连续区间</button><button data-type="value" class="'+(initType==='value'?'on':'')+'">数值记录</button></div>'+
     '<div id="unitWrap" style="display:'+(isValue?'':'none')+'"><label class="f">单位</label><input id="pUnit" value="'+esc(p?p.unit:'')+'" placeholder="公里 / 页 / 分钟"></div>'+
     '<label class="f">颜色</label><div class="swatches">'+sw+'</div>'+
     '<label class="f">标签（用顿号或逗号分隔）</label><input id="pTags" value="'+esc(tags)+'" placeholder="运动、健康">'+
@@ -407,7 +495,7 @@ function exportJSON(){
 function csvCell(v){var s=String(v==null?'':v);return '"'+s.replace(/"/g,'""')+'"'}
 function exportCSV(){
   var rows=[['项目','标签','类型','日期','数值','单位','备注']];
-  liveChecks().slice().sort(function(a,b){return a.date.localeCompare(b.date)}).forEach(function(c){var p=projectById(c.projectId);if(!p)return;rows.push([p.name,(p.tags||[]).join(' '),p.type==='value'?'数值':'打勾',c.date,c.value,p.unit||'',c.note||''])});
+  liveChecks().slice().sort(function(a,b){return a.date.localeCompare(b.date)}).forEach(function(c){var p=projectById(c.projectId);if(!p)return;rows.push([p.name,(p.tags||[]).join(' '),(p.type==='value'?'数值':p.type==='range'?'连续区间':'打勾'),c.date,c.value,p.unit||'',c.note||''])});
   download('打卡记录-'+todayKey()+'.csv','\ufeff'+rows.map(function(r){return r.map(csvCell).join(',')}).join('\r\n'),'text/csv;charset=utf-8');
   toast('CSV 已导出');
 }
