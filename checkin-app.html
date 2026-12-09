@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-page-node-id="DEpWZ8A5049MHVIYbASiNg">
+<head data-page-node-id="Q0FOTg3BL8eIZzo4qpY7vN">
+<meta charset="UTF-8" data-page-node-id="YyHjfy8oJlG5ncgjKmYu84">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" data-page-node-id="br8vTWU0TvDNlNWW2cPK4I">
+<meta name="theme-color" content="#f5f6f8" data-page-node-id="SUBTKq8swxTh8HR4xwDHEG">
+<title>打卡 · 轻量记录</title>
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--text:#1f2329;--muted:#8a9099;--line:#e8eaed;--accent:#2f6fed;--danger:#e05252;--radius:14px;--shadow:0 1px 3px rgba(20,30,50,.06)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.5;overscroll-behavior-y:none}
+#app{max-width:480px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative}
+.topbar{position:sticky;top:0;z-index:20;background:rgba(245,246,248,.94);backdrop-filter:blur(10px);padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;border-bottom:1px solid var(--line)}
+.toprow{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px}
+.toprow h1{font-size:18px;font-weight:600;margin:0;letter-spacing:-.3px}
+.iconbtn{border:1px solid var(--line);background:var(--card);border-radius:10px;min-width:36px;height:36px;padding:0 10px;font-size:14px;color:var(--text);display:inline-flex;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+.iconbtn:active{background:#eef0f4}
+.monthrow{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px}
+.monthrow .m{font-size:16px;font-weight:600;min-width:110px;text-align:center}
+.arrow{width:34px;height:34px;border:1px solid var(--line);background:var(--card);border-radius:9px;font-size:16px;color:var(--text);cursor:pointer}
+.filterwrap{display:flex;align-items:center;gap:4px;padding-top:10px}
+.fscroll{flex:0 0 auto;width:26px;height:30px;border:1px solid var(--line);background:var(--card);border-radius:8px;color:var(--muted);font-size:16px;line-height:1;cursor:pointer;padding:0}
+.filters{flex:1;display:flex;gap:6px;overflow-x:auto;padding:0 0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity;touch-action:pan-x}
+.filters::-webkit-scrollbar{display:none}
+.chip{flex:0 0 auto;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 10px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px;cursor:pointer;white-space:nowrap;scroll-snap-align:start}
+.chip.on{border-color:var(--c);color:var(--text);background:#fff}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:0 0 auto}
+main{flex:1;padding:12px 16px calc(96px + env(safe-area-inset-bottom))}
+.card{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;margin-bottom:12px}
+.calendar{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;font-size:12px;color:var(--muted);padding:10px 0 6px;border-bottom:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.cell{min-height:56px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:6px 3px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;position:relative}
+.cell:nth-child(7n){border-right:0}
+.cell.out{background:#fafbfc;cursor:default}
+.cell.today .num{background:var(--accent);color:#fff;border-radius:50%}
+.num{width:22px;height:22px;display:flex;align-items:center;justify-content:center;font-size:12px;border-radius:50%}
+.marks{display:flex;gap:3px;flex-wrap:wrap;justify-content:center;align-items:center;max-width:100%;min-height:14px}
+.mark{display:inline-flex;align-items:center;justify-content:center;height:14px;min-width:14px;padding:0 4px;border-radius:7px;font-size:10px;font-style:normal;font-weight:500;line-height:1;color:#fff;background:var(--c)}
+.mark.c{padding:0;background:transparent}
+.mark.c i{display:block;width:7px;height:7px;border-radius:50%;background:var(--c)}
+.hint{color:var(--muted);font-size:12px;text-align:center;padding:18px 8px}
+.section-t{font-size:13px;font-weight:600;color:var(--muted);margin:16px 2px 8px;display:flex;justify-content:space-between;align-items:center}
+.taggroup{margin-bottom:8px}
+.tagname{font-size:12px;color:var(--muted);margin:10px 2px 6px}
+.prow{background:var(--card);border-radius:12px;box-shadow:var(--shadow);padding:12px 14px;margin-bottom:8px;display:flex;align-items:center;gap:12px;cursor:pointer}
+.pcolor{width:10px;height:38px;border-radius:5px;background:var(--c);flex:0 0 auto}
+.pinfo{flex:1;min-width:0}
+.pname{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pmeta{font-size:12px;color:var(--muted);margin-top:2px}
+.mini{font-size:12px;color:var(--accent);font-weight:600;white-space:nowrap}
+.smallbtn{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:5px 9px;font-size:12px;color:var(--muted);cursor:pointer}
+.tabbar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,1fr);padding:6px 0 calc(6px + env(safe-area-inset-bottom));z-index:20}
+.tab{border:0;background:transparent;font-size:12px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:4px}
+.tab.on{color:var(--accent)}
+.tab .ti{font-size:18px;line-height:1}
+.btn{border:0;border-radius:10px;padding:11px 14px;font-size:14px;background:var(--accent);color:#fff;cursor:pointer;font-weight:500}
+.btn.ghost{background:#eef1f7;color:var(--text)}
+.btn.danger{background:#fdecec;color:var(--danger)}
+.btn.full{width:100%}
+.btnrow{display:flex;gap:8px;margin-top:10px}
+.btnrow .btn{flex:1}
+input,select,textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:10px 11px;font-size:14px;font-family:inherit;background:#fff;color:var(--text);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+label.f{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px}
+.swatches{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.sw{width:28px;height:28px;border-radius:50%;border:3px solid transparent;cursor:pointer;background:var(--c)}
+.sw.on{border-color:var(--text)}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;border:1px solid var(--line);background:#fff;border-radius:9px;padding:9px;font-size:13px;color:var(--muted);cursor:pointer}
+.seg button.on{border-color:var(--accent);color:var(--accent);background:#f2f6ff}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#fafbfd;border-radius:10px;padding:10px 8px;text-align:center}
+.stat b{display:block;font-size:17px;font-weight:600}
+.stat span{font-size:11px;color:var(--muted)}
+.bigstat{display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.bigstat:last-child{border-bottom:0}
+.bigstat span{color:var(--muted)}
+.bigstat b{font-weight:600}
+.spark{width:100%;height:70px;display:block}
+.rec{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:13px}
+.rec:last-child{border-bottom:0}
+.rec .v{font-weight:600}
+.rm{border:0;background:transparent;color:var(--muted);font-size:16px;cursor:pointer;padding:2px 6px}
+.overlay{position:fixed;inset:0;background:rgba(20,26,38,.38);z-index:40;display:flex;align-items:flex-end;justify-content:center}
+.sheet{width:100%;max-width:480px;background:var(--bg);border-radius:18px 18px 0 0;max-height:88vh;overflow-y:auto;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.sheet .sh{position:sticky;top:0;background:var(--bg);padding:16px 16px 10px;display:flex;justify-content:space-between;align-items:center;font-weight:600;border-bottom:1px solid var(--line);z-index:2}
+.sheet .sb{padding:12px 16px}
+.quick{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.quick .qn{flex:1;font-size:13px}
+.quick input{width:74px;padding:7px 8px}
+.quick .btn{padding:8px 10px;font-size:13px}
+.toast{position:fixed;bottom:calc(90px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:rgba(30,36,46,.92);color:#fff;padding:9px 16px;border-radius:20px;font-size:13px;z-index:90;opacity:0;transition:opacity .2s;pointer-events:none;max-width:80%;text-align:center}
+.toast.show{opacity:1}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .rt{font-size:13px}
+.row .rd{font-size:11px;color:var(--muted);margin-top:2px}
+.archived{opacity:.62}
+.empty{padding:40px 20px;text-align:center;color:var(--muted);font-size:13px}
+@media(min-width:520px){#app{box-shadow:0 0 40px rgba(20,30,50,.08)}}
+</style>
+</head>
+<body data-page-node-id="rPHtgguWUJNCDi6t3TGhFg">
+<div id="app" data-page-node-id="ImSFj2JAkYVw7qLSoZKddd">
+  <header class="topbar" data-page-node-id="qteXyAUbc33Ctm4JuBw1ZU">
+    <div class="toprow" data-page-node-id="hGY88kH1UdbhXv3Blbs4EU">
+      <h1 id="title" data-page-node-id="b0VYERAaezNk7Hh81mKLSh">日历</h1>
+      <button class="iconbtn" id="topAction" data-page-node-id="TcdTeTsLUtrgKNpuijf7UG">+ 项目</button>
+    </div>
+    <div id="subbar" data-page-node-id="Ty2l1UuENZpmv8HyE2wOAV"></div>
+  </header>
+  <main id="main" data-page-node-id="KEXDjC3pNv3s5HLCeJXgrt"></main>
+  <nav class="tabbar" data-page-node-id="MU6XlhXzoBHJjQP4LcAAW6">
+    <button class="tab on" data-tab="calendar" data-page-node-id="tAPGNyJahniaH4MzpQCfDi"><span class="ti" data-page-node-id="BP1nQCj3p6qIvUcbmoewAc">▦</span>日历</button>
+    <button class="tab" data-tab="projects" data-page-node-id="SbHitMRmSuPlAszjafxYEY"><span class="ti" data-page-node-id="DNmoKTMdNCYAgtjpywDYga">◉</span>项目</button>
+    <button class="tab" data-tab="settings" data-page-node-id="xqFRy1D4qzUEYMIFc9qLH7"><span class="ti" data-page-node-id="1J4AIXADiO0EEf1J0eRgLL">⚙</span>我的</button>
+  </nav>
+</div>
+<div id="modalRoot" data-page-node-id="kdu0RxjjaboLAq9D0YrO7F"></div>
+<div class="toast" id="toast" data-page-node-id="Rx7CbOzGHYGP3UPfMGLAEo"></div>
+<script>
+(function(){
+'use strict';
+var DB_NAME='checkin_lite', DB_VER=1, db=null;
+var COLORS=['#e05252','#e0862e','#c9a827','#3f9c62','#2f8fbf','#5368d8','#9257c4','#c2568f'];
+var S={projects:[],checkins:[],selected:[],month:null,tab:'calendar',detailId:null,showArchived:false};
+
+function openDB(){return new Promise(function(res,rej){var r=indexedDB.open(DB_NAME,DB_VER);r.onupgradeneeded=function(e){var d=e.target.result;if(!d.objectStoreNames.contains('projects'))d.createObjectStore('projects',{keyPath:'id'});if(!d.objectStoreNames.contains('checkins')){var s=d.createObjectStore('checkins',{keyPath:'id'});s.createIndex('projectId','projectId',{unique:false});s.createIndex('date','date',{unique:false});}if(!d.objectStoreNames.contains('meta'))d.createObjectStore('meta',{keyPath:'key'});};r.onsuccess=function(){db=r.result;res(db)};r.onerror=function(){rej(r.error)};});}
+function getAll(store){return new Promise(function(res,rej){var r=db.transaction(store,'readonly').objectStore(store).getAll();r.onsuccess=function(){res(r.result||[])};r.onerror=function(){rej(r.error)};});}
+function put(store,obj){return new Promise(function(res,rej){var r=db.transaction(store,'readwrite').objectStore(store).put(obj);r.onsuccess=function(){res()};r.onerror=function(){rej(r.error)};});}
+function getOne(store,key){return new Promise(function(res,rej){var r=db.transaction(store,'readonly').objectStore(store).get(key);r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)};});}
+function clearStore(store){return new Promise(function(res,rej){var r=db.transaction(store,'readwrite').objectStore(store).clear();r.onsuccess=function(){res()};r.onerror=function(){rej(r.error)};});}
+
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
+function pad(n){return String(n).padStart(2,'0')}
+function dateKey(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+function todayKey(){return dateKey(new Date())}
+function parseKey(k){var a=k.split('-').map(Number);return new Date(a[0],a[1]-1,a[2])}
+function addDays(k,n){var d=parseKey(k);d.setDate(d.getDate()+n);return dateKey(d)}
+function diffDays(a,b){return Math.round((parseKey(b)-parseKey(a))/86400000)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function toast(msg){var t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('show')},1800)}
+function activeProjects(){return S.projects.filter(function(p){return !p.deleted&&!p.archived})}
+function liveChecks(){return S.checkins.filter(function(c){return !c.deleted})}
+function projectById(id){return S.projects.find(function(p){return p.id===id})}
+function checksOf(pid){return liveChecks().filter(function(c){return c.projectId===pid})}
+function now(){return Date.now()}
+
+function reload(){return Promise.all([getAll('projects'),getAll('checkins')]).then(function(a){S.projects=a[0]||[];S.checkins=a[1]||[];})}
+
+function seedDemo(){
+  var defs=[{name:'晨跑',type:'value',unit:'公里',color:COLORS[0],tags:['运动']},
+    {name:'读书',type:'value',unit:'页',color:COLORS[3],tags:['学习']},
+    {name:'喝水 2L',type:'check',unit:'',color:COLORS[4],tags:['健康']},
+    {name:'早睡',type:'check',unit:'',color:COLORS[6],tags:['健康']},
+    {name:'周复盘',type:'check',unit:'',color:COLORS[5],tags:['学习']}];
+  var projects=defs.map(function(d){return {id:uid(),name:d.name,color:d.color,type:d.type,unit:d.unit,tags:d.tags,archived:false,createdAt:now(),updatedAt:now(),deleted:false,ext:{demo:true}}});
+  var checks=[];var today=todayKey();
+  for(var i=89;i>=0;i--){var day=addDays(today,-i);var w=parseKey(day).getDay();
+    projects.forEach(function(p,idx){
+      var prob=[0.42,0.55,0.7,0.45,0.12][idx];
+      if(idx===4&&w!==0)return;
+      if(Math.random()<prob){
+        var v=p.type==='value'?(idx===0?(2+Math.random()*5).toFixed(1)*1:Math.round(10+Math.random()*35)):1;
+        checks.push({id:uid(),projectId:p.id,date:day,value:v,note:'',createdAt:now(),updatedAt:now(),deleted:false,ext:{}});
+        if(p.type==='value'&&Math.random()<0.25){checks.push({id:uid(),projectId:p.id,date:day,value:v,note:'补记',createdAt:now(),updatedAt:now(),deleted:false,ext:{}})}
+      }
+    });}
+  return Promise.all(projects.map(function(p){return put('projects',p)}).concat(checks.map(function(c){return put('checkins',c)}))).then(function(){return put('meta',{key:'demoSeeded',value:true})});
+}
+
+function statsOf(pid){
+  var list=checksOf(pid).slice().sort(function(a,b){return a.date.localeCompare(b.date)});
+  var dates=[];list.forEach(function(c){if(dates.indexOf(c.date)<0)dates.push(c.date)});dates.sort();
+  var n=dates.length,today=todayKey(),first=dates[0],last=dates[n-1];
+  var f7=addDays(today,-6),f30=addDays(today,-29);
+  var in7=list.filter(function(c){return c.date>=f7&&c.date<=today}),in30=list.filter(function(c){return c.date>=f30&&c.date<=today});
+  var cur=0,cursor=dates.indexOf(today)>=0?today:addDays(today,-1);
+  while(dates.indexOf(cursor)>=0){cur++;cursor=addDays(cursor,-1)}
+  var longest=0,run=0,prev=null;
+  dates.forEach(function(d){run=(prev&&diffDays(prev,d)===1)?run+1:1;if(run>longest)longest=run;prev=d});
+  var vals=list.map(function(c){return Number(c.value)||0});
+  var v7=in7.map(function(c){return Number(c.value)||0}),v30=in30.map(function(c){return Number(c.value)||0});
+  var sum=function(a){return a.reduce(function(x,y){return x+y},0)};
+  return {list:list,dates:dates,total:list.length,days:n,first:first,last:last,
+    avgInterval:n>=2?+(diffDays(first,last)/(n-1)).toFixed(1):null,
+    daysSince:last?diffDays(last,today):null,
+    cur:cur,longest:longest,count7:in7.length,count30:in30.length,
+    active7:new Set(in7.map(function(c){return c.date})).size,
+    active30:new Set(in30.map(function(c){return c.date})).size,
+    sum7:sum(v7),sum30:sum(v30),avg:list.length?+(sum(vals)/list.length).toFixed(1):0,
+    max:vals.length?Math.max.apply(null,vals):0};
+}
+
+function monthKey(){return S.month||todayKey().slice(0,7)}
+function shiftMonth(n){var a=monthKey().split('-'),d=new Date(+a[0],+a[1]-1+n,1);S.month=dateKey(d).slice(0,7);render()}
+function visibleProjects(){var act=activeProjects();return S.selected.length?act.filter(function(p){return S.selected.indexOf(p.id)>=0}):act}
+function resetSelection(){S.selected=activeProjects().slice(0,5).map(function(p){return p.id})}
+function updateFilterScroll(root){
+  var f=root.querySelector('.filters');if(!f)return;
+  var over=f.scrollWidth>f.clientWidth+2;
+  root.querySelectorAll('.fscroll').forEach(function(b){b.style.display=over?'':'none'});
+}
+
+function render(){
+  var t=document.getElementById('title'),sub=document.getElementById('subbar'),m=document.getElementById('main');
+  document.querySelectorAll('.tab').forEach(function(b){b.classList.toggle('on',b.dataset.tab===S.tab)});
+  document.getElementById('topAction').style.display='';
+  document.getElementById('topAction').textContent=S.tab==='calendar'?'+ 项目':'+ 新建';
+  if(S.detailId){renderDetail(m,t,sub);return}
+  if(S.tab==='calendar'){t.textContent='日历';renderCalendar(m,sub)}
+  else if(S.tab==='projects'){t.textContent='项目';renderProjects(m,sub)}
+  else{t.textContent='我的';renderSettings(m,sub)}
+}
+
+function renderCalendar(m,sub){
+  var mk=monthKey(),a=mk.split('-'),y=+a[0],mo=+a[1];
+  var days=new Date(y,mo,0).getDate(),offset=(new Date(y,mo-1,1).getDay()+6)%7;
+  var vis=visibleProjects(),byDay={};
+  liveChecks().forEach(function(c){(byDay[c.date]=byDay[c.date]||[]).push(c)});
+  var cells='',weeks=Math.ceil((offset+days)/7);
+  for(var i=0;i<weeks*7;i++){
+    var d=i-offset+1,inside=d>=1&&d<=days,key=y+'-'+pad(mo)+'-'+pad(d),marks='';
+    if(inside){
+      var cs=(byDay[key]||[]).filter(function(c){return vis.some(function(p){return p.id===c.projectId})});
+      marks=cs.slice(0,5).map(function(c){var p=projectById(c.projectId);if(!p)return '';var isV=p.type==='value';return '<span class="mark '+(isV?'v':'c')+'" style="--c:'+p.color+'" title="'+esc(p.name)+(isV?' '+c.value+(p.unit||''):'')+'">'+(isV?esc(c.value):'<i></i>')+'</span>'}).join('');
+    }
+    cells+='<div class="cell'+(inside?'':' out')+(key===todayKey()?' today':'')+'"'+(inside?' data-day="'+key+'"':'')+'><span class="num">'+(inside?d:'')+'</span><div class="marks">'+marks+'</div></div>';
+  }
+  var chips=activeProjects().map(function(p){var on=S.selected.indexOf(p.id)>=0;return '<span class="chip'+(on?' on':'')+'" style="--c:'+p.color+'" data-pick="'+p.id+'"><i class="dot" style="--c:'+p.color+'"></i>'+esc(p.name)+'</span>'}).join('');
+  sub.innerHTML='<div class="monthrow"><button class="arrow" data-m="-1">‹</button><div class="m">'+y+' 年 '+mo+' 月</div><button class="arrow" data-m="1">›</button></div><div class="filterwrap"><button class="fscroll" data-fs="-1" aria-label="向左滑动项目">‹</button><div class="filters">'+chips+'</div><button class="fscroll" data-fs="1" aria-label="向右滑动项目">›</button></div>';
+  m.innerHTML='<div class="calendar"><div class="week"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div><div class="grid">'+cells+'</div></div>'+
+    '<div class="card" style="margin-top:12px"><div class="row"><div><div class="rt">今日快捷打卡</div><div class="rd">点击日历上的日期可补录或修改</div></div><button class="btn" data-today="1">打卡</button></div></div>';
+  sub.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){shiftMonth(+b.dataset.m)}});
+  sub.querySelectorAll('[data-pick]').forEach(function(b){b.onclick=function(){var id=b.dataset.pick,i=S.selected.indexOf(id);if(i>=0)S.selected.splice(i,1);else{if(S.selected.length>=5){toast('最多同时查看 5 个项目');return}S.selected.push(id)}render()}});
+  sub.querySelectorAll('[data-fs]').forEach(function(b){b.onclick=function(){sub.querySelector('.filters').scrollBy({left:(+b.dataset.fs)*160,behavior:'smooth'})}});
+  updateFilterScroll(sub);
+  m.querySelectorAll('[data-day]').forEach(function(c){c.onclick=function(){openDay(c.dataset.day)}});
+  m.querySelector('[data-today]').onclick=function(){openDay(todayKey())};
+}
+
+function renderProjects(m,sub){
+  sub.innerHTML='<div style="font-size:12px;color:var(--muted);padding-top:2px">点项目看统计 · 按标签分组</div>';
+  var act=activeProjects();
+  if(!act.length){m.innerHTML='<div class="empty">还没有项目，点右上角「+ 新建」开始</div>';return}
+  var groups={},none=[];
+  act.forEach(function(p){var tg=p.tags&&p.tags.length?p.tags:['未分组'];tg.forEach(function(t){(groups[t]=groups[t]||[]).push(p)})});
+  var html='';
+  Object.keys(groups).forEach(function(t){
+    html+='<div class="taggroup"><div class="tagname">'+esc(t)+' · '+groups[t].length+'</div>';
+    groups[t].forEach(function(p){
+      var s=statsOf(p.id),unit=p.unit||'';
+      html+='<div class="prow" style="--c:'+p.color+'" data-detail="'+p.id+'"><div class="pcolor"></div><div class="pinfo"><div class="pname">'+esc(p.name)+'</div><div class="pmeta">'+(p.type==='value'?'数值 · '+esc(unit):'打勾')+' · 共 '+s.total+' 次 · 连续 '+s.cur+' 天</div></div><div class="mini">7天 '+s.count7+'</div></div>';
+    });
+    html+='</div>';
+  });
+  var arch=S.projects.filter(function(p){return !p.deleted&&p.archived});
+  if(arch.length){
+    html+='<div class="section-t"><span>已归档 ('+arch.length+')</span><button class="smallbtn" data-arch-toggle>'+(S.showArchived?'收起':'展开')+'</button></div>';
+    if(S.showArchived)arch.forEach(function(p){
+      html+='<div class="prow archived" style="--c:'+p.color+'"><div class="pcolor"></div><div class="pinfo"><div class="pname">'+esc(p.name)+'</div><div class="pmeta">已归档</div></div><button class="smallbtn" data-unarch="'+p.id+'">恢复</button></div>';
+    });
+  }
+  m.innerHTML=html;
+  m.querySelectorAll('[data-detail]').forEach(function(el){el.onclick=function(){S.detailId=el.dataset.detail;render()}});
+  var at=m.querySelector('[data-arch-toggle]');if(at)at.onclick=function(){S.showArchived=!S.showArchived;render()};
+  m.querySelectorAll('[data-unarch]').forEach(function(b){b.onclick=function(e){e.stopPropagation();unarchive(b.dataset.unarch)}});
+}
+
+function sparkline(pid){
+  var st=statsOf(pid),days=[],today=todayKey();
+  for(var i=13;i>=0;i--){var k=addDays(today,-i);var cs=st.list.filter(function(c){return c.date===k});days.push(cs.reduce(function(a,c){return a+(Number(c.value)||0)},0))}
+  var max=Math.max.apply(null,days.concat([1])),w=300,h=66,step=w/13;
+  var pts=days.map(function(v,i){return (i*step).toFixed(1)+','+(h-4-(v/max)*(h-14)).toFixed(1)}).join(' ');
+  return '<svg class="spark" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none"><polyline points="'+pts+'" fill="none" stroke="#2f6fed" stroke-width="2" stroke-linejoin="round"/>'+days.map(function(v,i){return '<circle cx="'+(i*step).toFixed(1)+'" cy="'+(h-4-(v/max)*(h-14)).toFixed(1)+'" r="2" fill="#2f6fed"/>'}).join('')+'</svg>';
+}
+
+function renderDetail(m,t,sub){
+  var p=projectById(S.detailId);
+  if(!p||p.deleted){S.detailId=null;return render()}
+  var s=statsOf(p.id),unit=p.unit||'';
+  document.getElementById('topAction').style.display='none';
+  t.textContent=p.name;
+  sub.innerHTML='<div style="display:flex;gap:8px;padding-top:4px"><button class="smallbtn" data-back>‹ 返回</button><button class="smallbtn" data-edit>编辑项目</button></div>';
+  var html='<div class="card"><div class="stats">'+
+    '<div class="stat"><b>'+s.total+'</b><span>总打卡次数</span></div>'+
+    '<div class="stat"><b>'+s.cur+'</b><span>当前连续(天)</span></div>'+
+    '<div class="stat"><b>'+s.longest+'</b><span>最长连续(天)</span></div></div>'+
+    '<div style="height:10px"></div><div class="stats">'+
+    '<div class="stat"><b>'+s.count7+'</b><span>近 7 天次数</span></div>'+
+    '<div class="stat"><b>'+s.count30+'</b><span>近 30 天次数</span></div>'+
+    '<div class="stat"><b>'+(s.avgInterval==null?'—':s.avgInterval)+'</b><span>平均几天一次</span></div></div></div>';
+  html+='<div class="card"><div class="section-t" style="margin-top:0">节奏</div>'+
+    '<div class="bigstat"><span>首次 / 最近打卡</span><b>'+(s.first||'—')+' → '+(s.last||'—')+'</b></div>'+
+    '<div class="bigstat"><span>距今</span><b>'+(s.daysSince==null?'—':s.daysSince+' 天')+'</b></div>'+
+    '<div class="bigstat"><span>近 30 天活跃</span><b>'+s.active30+' 天 / '+(Math.round(s.active30/30*100))+'%</b></div>'+
+    (p.type==='value'?'<div class="bigstat"><span>近 7 / 30 天合计</span><b>'+s.sum7+' / '+s.sum30+' '+esc(unit)+'</b></div><div class="bigstat"><span>单次均值 / 峰值</span><b>'+s.avg+' / '+s.max+' '+esc(unit)+'</b></div>':'')+
+    '</div>';
+  html+='<div class="card"><div class="section-t" style="margin-top:0">近 14 天趋势'+(p.type==='value'?'（'+esc(unit)+'）':'（次）')+'</div>'+sparkline(p.id)+'</div>';
+  var rec=s.list.slice().reverse().slice(0,12);
+  html+='<div class="card"><div class="section-t" style="margin-top:0">最近记录</div>'+(rec.length?rec.map(function(c){return '<div class="rec"><span>'+c.date+'</span><span class="v">'+(p.type==='value'?c.value+(unit?' '+esc(unit):''):'已完成')+'</span></div>'}).join(''):'<div class="hint">暂无记录</div>')+'</div>';
+  m.innerHTML=html;
+  sub.querySelector('[data-back]').onclick=function(){S.detailId=null;render()};
+  sub.querySelector('[data-edit]').onclick=function(){openProject(p.id)};
+}
+
+function renderSettings(m,sub){
+  sub.innerHTML='<div style="font-size:12px;color:var(--muted);padding-top:2px">数据保存在本机浏览器</div>';
+  var size=0;try{size=JSON.stringify({p:S.projects,c:S.checkins}).length}catch(e){}
+  m.innerHTML='<div class="card"><div class="section-t" style="margin-top:0">数据概览</div>'+
+    '<div class="bigstat"><span>项目 / 打卡记录</span><b>'+S.projects.filter(function(p){return !p.deleted}).length+' / '+liveChecks().length+'</b></div>'+
+    '<div class="bigstat"><span>估算占用</span><b>'+(size/1024).toFixed(1)+' KB</b></div>'+
+    '<div class="bigstat"><span>存储位置</span><b>本机 IndexedDB</b></div></div>'+
+    '<div class="card"><div class="section-t" style="margin-top:0">备份与迁移</div>'+
+    '<div class="row"><div><div class="rt">导出 JSON（全量保真）</div><div class="rd">含扩展字段与删除标记，导出时剔除同步凭据</div></div><button class="smallbtn" data-exp="json">导出</button></div>'+
+    '<div class="row"><div><div class="rt">导出 CSV</div><div class="rd">一行一次打卡，可用 Excel 打开</div></div><button class="smallbtn" data-exp="csv">导出</button></div>'+
+    '<div class="row"><div><div class="rt">导入 JSON</div><div class="rd">按 id 去重，冲突取较新记录</div></div><button class="smallbtn" data-import="1">选择</button></div></div>'+
+    '<div class="card"><div class="section-t" style="margin-top:0">演示与清理</div>'+
+    '<div class="row"><div><div class="rt">载入演示数据</div><div class="rd">生成 5 个项目与近 90 天记录</div></div><button class="smallbtn" data-demo="1">载入</button></div>'+
+    '<div class="row"><div><div class="rt">清空所有数据</div><div class="rd">不可撤销，建议先导出备份</div></div><button class="smallbtn" data-clear="1">清空</button></div></div>'+
+    '<div class="card"><div class="section-t" style="margin-top:0">云同步</div><div class="rd" style="line-height:1.7">当前为本地版。同步接口已预留（pull / push / status），后续可接 Supabase 或坚果云 WebDAV（浏览器直连需同源代理）。切换后端不需要改动业务代码。</div></div>'+
+    '<input type="file" id="fileInput" accept=".json,application/json" style="display:none">';
+  m.querySelectorAll('[data-exp]').forEach(function(b){b.onclick=function(){b.dataset.exp==='json'?exportJSON():exportCSV()}});
+  m.querySelector('[data-import]').onclick=function(){m.querySelector('#fileInput').click()};
+  m.querySelector('#fileInput').onchange=function(e){var f=e.target.files[0];e.target.value='';if(f)readImport(f)};
+  m.querySelector('[data-demo]').onclick=function(){confirmBox('载入演示数据','将生成 5 个示例项目与近 90 天打卡记录，现有数据不会被删除。',function(){seedDemo().then(reload).then(function(){resetSelection();render();toast('演示数据已载入')})})};
+  m.querySelector('[data-clear]').onclick=function(){confirmBox('清空所有数据','此操作不可撤销，请确认已导出备份。',function(){Promise.all([clearStore('projects'),clearStore('checkins')]).then(reload).then(function(){resetSelection();S.detailId=null;render();toast('已清空')})})};
+}
+
+function openModal(html){var r=document.getElementById('modalRoot');r.innerHTML='<div class="overlay" data-overlay><div class="sheet">'+html+'</div></div>';r.querySelector('[data-overlay]').onclick=function(e){if(e.target===this)closeModal()}}
+function closeModal(){document.getElementById('modalRoot').innerHTML=''}
+function confirmBox(title,desc,fn){
+  openModal('<div class="sh"><span>'+esc(title)+'</span><button class="smallbtn" data-close>取消</button></div><div class="sb"><div style="font-size:13px;color:var(--muted);line-height:1.7">'+esc(desc)+'</div><div class="btnrow"><button class="btn ghost" data-close>取消</button><button class="btn danger" data-ok>确认</button></div></div>');
+  document.querySelectorAll('#modalRoot [data-close]').forEach(function(b){b.onclick=closeModal});
+  document.querySelector('#modalRoot [data-ok]').onclick=function(){closeModal();fn()};
+}
+
+function openDay(key){
+  var vis=visibleProjects(),byDay=liveChecks().filter(function(c){return c.date===key});
+  var recs=byDay.map(function(c){var p=projectById(c.projectId);return '<div class="rec"><span style="color:'+(p?p.color:'#888')+'">● '+esc(p?p.name:'未知项目')+'</span><span class="v">'+(p&&p.type==='value'?c.value+(p.unit||''):'已完成')+' <button class="rm" data-del="'+c.id+'">×</button></span></div>'}).join('');
+  var quick=vis.map(function(p){
+    var done=byDay.some(function(c){return c.projectId===p.id});
+    if(p.type==='check')return '<div class="quick"><i class="dot" style="--c:'+p.color+'"></i><span class="qn">'+esc(p.name)+'</span><button class="btn '+(done?'ghost':'')+'" data-toggle="'+p.id+'">'+(done?'取消':'完成')+'</button></div>';
+    return '<div class="quick"><i class="dot" style="--c:'+p.color+'"></i><span class="qn">'+esc(p.name)+'</span><input type="number" step="any" placeholder="'+(p.unit||'数值')+'" data-val="'+p.id+'"><input type="text" placeholder="备注" data-note="'+p.id+'" style="width:88px"><button class="btn" data-add="'+p.id+'">添加</button></div>';
+  }).join('');
+  openModal('<div class="sh"><span>'+key+'</span><button class="smallbtn" data-close>关闭</button></div><div class="sb">'+
+    '<div class="section-t" style="margin-top:0">当日记录 ('+byDay.length+')</div><div class="card">'+(recs||'<div class="hint">暂无记录</div>')+'</div>'+
+    '<div class="section-t">快速打卡'+(S.selected.length?'（筛选项目）':'')+'</div><div class="card">'+(quick||'<div class="hint">没有可打卡的项目</div>')+'</div></div>');
+  document.querySelectorAll('#modalRoot [data-close]').forEach(function(b){b.onclick=closeModal});
+  document.querySelectorAll('#modalRoot [data-del]').forEach(function(b){b.onclick=function(){var c=S.checkins.find(function(x){return x.id===b.dataset.del});if(c){c.deleted=true;c.updatedAt=now();put('checkins',c).then(reload).then(function(){closeModal();openDay(key);render()})}}});
+  document.querySelectorAll('#modalRoot [data-toggle]').forEach(function(b){b.onclick=function(){toggleCheck(b.dataset.toggle,key)}});
+  document.querySelectorAll('#modalRoot [data-add]').forEach(function(b){b.onclick=function(){
+    var id=b.dataset.add,inp=document.querySelector('#modalRoot [data-val="'+id+'"]'),note=document.querySelector('#modalRoot [data-note="'+id+'"]');
+    var v=parseFloat(inp.value);if(!isFinite(v)){toast('请输入数值');return}
+    put('checkins',{id:uid(),projectId:id,date:key,value:v,note:note.value||'',createdAt:now(),updatedAt:now(),deleted:false,ext:{}}).then(reload).then(function(){closeModal();openDay(key);render()});
+  }});
+}
+function toggleCheck(pid,date){
+  var ex=S.checkins.find(function(c){return c.projectId===pid&&c.date===date&&!c.deleted});
+  var p;
+  if(ex){ex.deleted=true;ex.updatedAt=now();p=put('checkins',ex)}
+  else{var old=S.checkins.find(function(c){return c.projectId===pid&&c.date===date&&c.deleted});
+    if(old){old.deleted=false;old.value=1;old.updatedAt=now();p=put('checkins',old)}
+    else p=put('checkins',{id:uid(),projectId:pid,date:date,value:1,note:'',createdAt:now(),updatedAt:now(),deleted:false,ext:{}})}
+  p.then(reload).then(function(){closeModal();openDay(date);render()});
+}
+
+function openProject(id){
+  var p=id?projectById(id):null;
+  var isValue=p?p.type==='value':false;
+  var tags=p&&p.tags?p.tags.join('、'):'';
+  var sw=COLORS.map(function(c){return '<i class="sw '+((p?p.color:COLORS[0])===c?'on':'')+'" style="--c:'+c+'" data-color="'+c+'"></i>'}).join('');
+  openModal('<div class="sh"><span>'+(p?'编辑项目':'新建项目')+'</span><button class="smallbtn" data-close>取消</button></div><div class="sb">'+
+    '<label class="f">项目名称</label><input id="pName" value="'+esc(p?p.name:'')+'" placeholder="例如：晨跑">'+
+    '<label class="f">类型</label><div class="seg"><button data-type="check" class="'+(isValue?'':'on')+'">完成打勾</button><button data-type="value" class="'+(isValue?'on':'')+'">数值记录</button></div>'+
+    '<div id="unitWrap" style="display:'+(isValue?'':'none')+'"><label class="f">单位</label><input id="pUnit" value="'+esc(p?p.unit:'')+'" placeholder="公里 / 页 / 分钟"></div>'+
+    '<label class="f">颜色</label><div class="swatches">'+sw+'</div>'+
+    '<label class="f">标签（用顿号或逗号分隔）</label><input id="pTags" value="'+esc(tags)+'" placeholder="运动、健康">'+
+    (p?'<div class="row" style="margin-top:12px"><div class="rt">归档项目</div><input type="checkbox" id="pArch" '+(p.archived?'checked':'')+' style="width:auto"></div>':'')+
+    '<div class="btnrow">'+(p?'<button class="btn danger" data-delete>删除</button>':'')+'<button class="btn" data-save>保存</button></div></div>');
+  var curType=p?p.type:'check',curColor=p?p.color:COLORS[0];
+  document.querySelectorAll('#modalRoot [data-close]').forEach(function(b){b.onclick=closeModal});
+  document.querySelectorAll('#modalRoot [data-color]').forEach(function(b){b.onclick=function(){curColor=b.dataset.color;document.querySelectorAll('#modalRoot .sw').forEach(function(x){x.classList.toggle('on',x===b)})}});
+  document.querySelectorAll('#modalRoot [data-type]').forEach(function(b){b.onclick=function(){curType=b.dataset.type;document.querySelectorAll('#modalRoot [data-type]').forEach(function(x){x.classList.toggle('on',x===b)});document.getElementById('unitWrap').style.display=curType==='value'?'':'none'}});
+  document.querySelector('#modalRoot [data-save]').onclick=function(){
+    var name=document.getElementById('pName').value.trim();if(!name){toast('请输入项目名称');return}
+    var unit=curType==='value'?document.getElementById('pUnit').value.trim():'';
+    var tg=document.getElementById('pTags').value.split(/[、,，]/).map(function(x){return x.trim()}).filter(Boolean);
+    var obj=p||{id:uid(),createdAt:now(),deleted:false,ext:{}};
+    obj.name=name;obj.type=curType;obj.unit=unit;obj.color=curColor;obj.tags=tg;obj.updatedAt=now();
+    var ac=document.getElementById('pArch');if(ac)obj.archived=ac.checked;else obj.archived=false;
+    put('projects',obj).then(reload).then(function(){closeModal();render();toast(p?'已保存':'已创建')});
+  };
+  var db=document.querySelector('#modalRoot [data-delete]');
+  if(db)db.onclick=function(){confirmBox('删除项目','将同时隐藏该项目的全部打卡记录，可在 JSON 导出中恢复。',function(){p.deleted=true;p.updatedAt=now();put('projects',p).then(function(){return Promise.all(checksOf(p.id).map(function(c){c.deleted=true;c.updatedAt=now();return put('checkins',c)}))}).then(reload).then(function(){S.detailId=null;S.selected=S.selected.filter(function(x){return x!==p.id});closeModal();render();toast('已删除')})})};
+}
+function unarchive(id){var p=projectById(id);if(!p)return;p.archived=false;p.updatedAt=now();put('projects',p).then(reload).then(render)}
+
+function download(name,text,type){var b=new Blob([text],{type:type||'text/plain;charset=utf-8'}),u=URL.createObjectURL(b),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u)},500)}
+function exportJSON(){
+  var safeMeta={};
+  download('打卡备份-'+todayKey()+'.json',JSON.stringify({app:'checkin_lite',version:1,exportedAt:new Date().toISOString(),projects:S.projects,checkins:S.checkins,meta:safeMeta},null,2),'application/json;charset=utf-8');
+  toast('JSON 已导出');
+}
+function csvCell(v){var s=String(v==null?'':v);return '"'+s.replace(/"/g,'""')+'"'}
+function exportCSV(){
+  var rows=[['项目','标签','类型','日期','数值','单位','备注']];
+  liveChecks().slice().sort(function(a,b){return a.date.localeCompare(b.date)}).forEach(function(c){var p=projectById(c.projectId);if(!p)return;rows.push([p.name,(p.tags||[]).join(' '),p.type==='value'?'数值':'打勾',c.date,c.value,p.unit||'',c.note||''])});
+  download('打卡记录-'+todayKey()+'.csv','\ufeff'+rows.map(function(r){return r.map(csvCell).join(',')}).join('\r\n'),'text/csv;charset=utf-8');
+  toast('CSV 已导出');
+}
+function readImport(file){
+  var fr=new FileReader();
+  fr.onload=function(){
+    var data;try{data=JSON.parse(fr.result)}catch(e){toast('JSON 解析失败');return}
+    if(!data||!Array.isArray(data.projects)||!Array.isArray(data.checkins)){toast('文件格式不正确');return}
+    confirmBox('导入数据','共 '+data.projects.length+' 个项目、'+data.checkins.length+' 条记录。按 id 合并，较新的记录会覆盖本机旧记录。',function(){
+      var jobs=[];
+      data.projects.forEach(function(x){jobs.push(getOne('projects',x.id).then(function(old){if(!old||(x.updatedAt||0)>(old.updatedAt||0))return put('projects',x)}))});
+      data.checkins.forEach(function(x){jobs.push(getOne('checkins',x.id).then(function(old){if(!old||(x.updatedAt||0)>(old.updatedAt||0))return put('checkins',x)}))});
+      Promise.all(jobs).then(reload).then(function(){resetSelection();render();toast('导入完成')});
+    });
+  };
+  fr.readAsText(file);
+}
+
+var SyncAdapter={pull:function(){return Promise.resolve([])},push:function(){return Promise.resolve()},status:function(){return 'local-only'}};
+window.CheckinSync=SyncAdapter;
+
+document.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){S.tab=b.dataset.tab;S.detailId=null;render()}});
+document.getElementById('topAction').onclick=function(){openProject(null)};
+window.addEventListener('resize',function(){updateFilterScroll(document.getElementById('subbar'))});
+
+openDB().then(function(){return getOne('meta','demoSeeded')}).then(function(demo){
+  if(!demo)return seedDemo();
+}).then(reload).then(function(){
+  if(!S.month)S.month=todayKey().slice(0,7);
+  resetSelection();
+  render();
+}).catch(function(e){document.getElementById('main').innerHTML='<div class="empty">数据初始化失败：'+esc(e&&e.message||e)+'</div>'});
+})();
+</script>
+</body>
+</html>
